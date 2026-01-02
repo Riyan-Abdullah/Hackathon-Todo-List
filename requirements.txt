@@ -1,0 +1,2 @@
+# Phase I - In-Memory Console Todo Application
+# No external dependencies required - uses Python standard library only
