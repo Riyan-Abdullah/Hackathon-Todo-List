@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Todo List Manager — Persistent Workspace</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 11l3 3L22 4" />
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+          </svg>
+        </div>
+        <div>
+          <h1>Todo List Manager</h1>
+          <p class="subtitle">Persistent Task Workspace &bull; Priorities, Due Dates &amp; Export</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <span id="storage-badge" class="session-badge" title="Storage backend">
+          <span class="dot" aria-hidden="true"></span>
+          <span id="storage-label">Loading...</span>
+        </span>
+        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle dark mode" title="Toggle theme">
+          <svg id="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5" />
+            <line x1="12" y1="1" x2="12" y2="3" />
+            <line x1="12" y1="21" x2="12" y2="23" />
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+            <line x1="1" y1="12" x2="3" y2="12" />
+            <line x1="21" y1="12" x2="23" y2="12" />
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+          </svg>
+          <svg id="theme-icon-moon" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="stats-grid" aria-label="Task statistics">
+      <div class="stat-card">
+        <span class="stat-label">Total Tasks</span>
+        <strong id="stat-total" class="stat-value">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Pending</span>
+        <div class="stat-subrow">
+          <strong id="stat-incomplete" class="stat-value accent-amber">0</strong>
+          <span id="stat-overdue-pill" class="overdue-pill hidden">0 overdue</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Completed</span>
+        <strong id="stat-completed" class="stat-value accent-green">0</strong>
+      </div>
+      <div class="stat-card progress-card">
+        <div class="progress-head">
+          <span class="stat-label">Completion</span>
+          <strong id="stat-percent" class="stat-percent">0%</strong>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-bar-role">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+      </div>
+    </section>
+
+    <main class="workspace-grid">
+      <aside class="panel add-panel" aria-labelledby="add-task-heading">
+        <div class="panel-header">
+          <h2 id="add-task-heading">Add New Task</h2>
+          <span class="hint-chip">Auto-saved</span>
+        </div>
+
+        <form id="add-task-form" novalidate>
+          <div class="field">
+            <div class="field-label-row">
+              <label for="task-title">Title <span class="required">*</span></label>
+              <span id="title-counter" class="char-counter">0 / 100</span>
+            </div>
+            <input
+              id="task-title"
+              name="title"
+              type="text"
+              maxlength="100"
+              placeholder="e.g., Buy groceries"
+              autocomplete="off"
+              required
+            />
+          </div>
+
+          <div class="field-row-2">
+            <div class="field">
+              <label for="task-priority">Priority</label>
+              <select id="task-priority" name="priority">
+                <option value="high">High</option>
+                <option value="medium" selected>Medium</option>
+                <option value="low">Low</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="task-due-date">Due Date</label>
+              <input id="task-due-date" name="due_date" type="date" />
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-label-row">
+              <label for="task-category">Category / Tag</label>
+              <span class="char-counter">Max 30</span>
+            </div>
+            <input
+              id="task-category"
+              name="category"
+              type="text"
+              maxlength="30"
+              list="category-suggestions"
+              placeholder="e.g., Work, Personal, Study"
+              autocomplete="off"
+            />
+            <datalist id="category-suggestions">
+              <option value="Work"></option>
+              <option value="Personal"></option>
+              <option value="Study"></option>
+              <option value="Shopping"></option>
+              <option value="Health"></option>
+            </datalist>
+          </div>
+
+          <div class="field">
+            <div class="field-label-row">
+              <label for="task-description">Description</label>
+              <span id="desc-counter" class="char-counter">0 / 500</span>
+            </div>
+            <textarea
+              id="task-description"
+              name="description"
+              rows="3"
+              maxlength="500"
+              placeholder="Optional details, notes, or checklist..."
+            ></textarea>
+          </div>
+
+          <div id="form-error" class="inline-alert hidden" role="alert"></div>
+
+          <button id="add-submit-btn" type="submit" class="btn btn-primary btn-full">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+            Add Task
+          </button>
+        </form>
+      </aside>
+
+      <section class="panel list-panel" aria-labelledby="task-list-heading">
+        <div class="list-toolbar">
+          <div class="toolbar-top">
+            <h2 id="task-list-heading">Tasks</h2>
+            <div class="filter-tabs" role="tablist" aria-label="Filter tasks">
+              <button type="button" class="filter-tab active" data-filter="all" role="tab" aria-selected="true">
+                All <span id="tab-count-all" class="tab-count">0</span>
+              </button>
+              <button type="button" class="filter-tab" data-filter="active" role="tab" aria-selected="false">
+                Active <span id="tab-count-active" class="tab-count">0</span>
+              </button>
+              <button type="button" class="filter-tab" data-filter="completed" role="tab" aria-selected="false">
+                Completed <span id="tab-count-completed" class="tab-count">0</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="controls-row">
+            <div class="search-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input
+                id="search-input"
+                type="search"
+                placeholder="Search title, description, tag, or #ID..."
+                aria-label="Search tasks"
+              />
+            </div>
+
+            <select id="priority-filter" aria-label="Filter by priority">
+              <option value="all">All Priorities</option>
+              <option value="high">High Priority</option>
+              <option value="medium">Medium Priority</option>
+              <option value="low">Low Priority</option>
+            </select>
+
+            <select id="sort-select" aria-label="Sort tasks">
+              <option value="newest">Newest First</option>
+              <option value="priority">Priority (High &rarr; Low)</option>
+              <option value="due">Due Date (Earliest)</option>
+              <option value="id">ID (Oldest)</option>
+            </select>
+          </div>
+
+          <div class="bulk-bar">
+            <div class="bulk-group">
+              <button id="mark-all-btn" type="button" class="mini-btn">Mark All Done</button>
+              <button id="clear-completed-btn" type="button" class="mini-btn">Clear Completed</button>
+            </div>
+            <div class="bulk-group">
+              <button id="export-btn" type="button" class="mini-btn">Export JSON</button>
+              <button id="import-btn" type="button" class="mini-btn">Import JSON</button>
+              <input id="import-file-input" type="file" accept=".json,application/json" class="hidden" />
+            </div>
+          </div>
+        </div>
+
+        <div id="task-list" class="task-list" aria-live="polite"></div>
+
+        <div id="empty-state" class="empty-state hidden">
+          <div class="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="16" rx="3" />
+              <path d="M8 9h8" />
+              <path d="M8 13h5" />
+            </svg>
+          </div>
+          <h3 id="empty-title">No tasks yet</h3>
+          <p id="empty-subtitle">Add your first task using the form to get started.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Edit Task Modal -->
+  <div id="edit-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="edit-modal-title">Edit Task</h2>
+          <p id="edit-modal-id" class="modal-subtitle">Task #1</p>
+        </div>
+        <button id="edit-close-btn" type="button" class="icon-btn" aria-label="Close edit dialog">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="edit-task-form" novalidate>
+        <input id="edit-task-id" type="hidden" />
+
+        <div class="field">
+          <div class="field-label-row">
+            <label for="edit-task-title">Title <span class="required">*</span></label>
+            <span id="edit-title-counter" class="char-counter">0 / 100</span>
+          </div>
+          <input id="edit-task-title" type="text" maxlength="100" required autocomplete="off" />
+        </div>
+
+        <div class="field-row-2">
+          <div class="field">
+            <label for="edit-task-priority">Priority</label>
+            <select id="edit-task-priority">
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="edit-task-due-date">Due Date</label>
+            <input id="edit-task-due-date" type="date" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="edit-task-category">Category / Tag</label>
+          <input id="edit-task-category" type="text" maxlength="30" list="category-suggestions" autocomplete="off" />
+        </div>
+
+        <div class="field">
+          <div class="field-label-row">
+            <label for="edit-task-description">Description</label>
+            <span id="edit-desc-counter" class="char-counter">0 / 500</span>
+          </div>
+          <textarea id="edit-task-description" rows="3" maxlength="500"></textarea>
+        </div>
+
+        <div id="edit-form-error" class="inline-alert hidden" role="alert"></div>
+
+        <div class="modal-actions">
+          <button id="edit-cancel-btn" type="button" class="btn btn-secondary">Cancel</button>
+          <button id="edit-save-btn" type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="delete-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <h2 id="delete-modal-title">Delete Task?</h2>
+        <button id="delete-close-btn" type="button" class="icon-btn" aria-label="Close delete dialog">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+      <p id="delete-modal-message" class="modal-body-text">
+        Are you sure you want to delete this task?
+      </p>
+      <div class="modal-actions">
+        <button id="delete-cancel-btn" type="button" class="btn btn-secondary">Cancel</button>
+        <button id="delete-confirm-btn" type="button" class="btn btn-danger">Delete Task</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -18,8 +18,14 @@ class Task:
         title: Required task description (1-100 characters)
         description: Optional task details (0-500 characters)
         completed: Completion status (defaults to False when created)
+        priority: Task priority level ("low", "medium", or "high")
+        due_date: Optional due date in YYYY-MM-DD format
+        category: Optional category/tag label (0-30 characters)
     """
     id: int
     title: str
     description: str
     completed: bool = False
+    priority: str = "medium"
+    due_date: str = ""
+    category: str = ""

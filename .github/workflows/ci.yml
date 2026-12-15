@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  phase-1-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Run Phase I validation and Web UI tests
+        env:
+          PYTHONPATH: src
+        run: |
+          python test_validation.py
+          python test_web_ui.py
+
+  phase-2-backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install backend dependencies
+        run: pip install -r phase-2/backend/requirements.txt
+      - name: Run Phase II API tests
+        working-directory: phase-2/backend
+        run: pytest -v
+
+  phase-2-frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: phase-2/frontend/package-lock.json
+      - name: Install, typecheck, and build frontend
+        working-directory: phase-2/frontend
+        run: |
+          npm ci
+          npm run typecheck
+          npm run build
